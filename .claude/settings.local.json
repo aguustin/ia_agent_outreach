@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd \"c:\\\\ia_agent_outreach\" && mkdir -p backend/src/config backend/src/controllers backend/src/services/ai backend/src/services/scraping backend/src/services/export backend/src/jobs backend/src/models backend/src/routes backend/src/middleware backend/src/utils frontend/src/api frontend/src/components/ui frontend/src/components/leads frontend/src/pages frontend/src/hooks frontend/src/store)",
+      "Bash(npm install *)",
+      "Bash(node --input-type=module --eval \"import './src/config/env.js'; import './src/utils/ApiError.js'; import './src/utils/paginate.js'; console.log\\('OK'\\)\")",
+      "Bash(node --input-type=module --eval \"import './src/services/ai/prompts.js'; import './src/services/ai/ollamaClient.js'; console.log\\('AI layer OK'\\)\")",
+      "Bash(npx vite *)"
+    ],
+    "additionalDirectories": [
+      "c:\\ia_agent_outreach\\backend\\src"
+    ]
+  }
+}
