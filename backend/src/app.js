@@ -11,6 +11,10 @@ import { generalLimiter } from './middleware/rateLimiter.js';
 
 const app = express();
 
+// En producción la API está detrás de un reverse proxy (Nginx/Caddy).
+// trust proxy: 1 hace que req.ip use X-Forwarded-For real del cliente (necesario para el rate limiter).
+if (!env.isDev) app.set('trust proxy', 1);
+
 // ── Seguridad ────────────────────────────────────────────────────────────────
 app.use(helmet());
 app.use(

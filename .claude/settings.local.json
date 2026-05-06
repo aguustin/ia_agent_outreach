@@ -6,7 +6,14 @@
       "Bash(node --input-type=module --eval \"import './src/config/env.js'; import './src/utils/ApiError.js'; import './src/utils/paginate.js'; console.log\\('OK'\\)\")",
       "Bash(node --input-type=module --eval \"import './src/services/ai/prompts.js'; import './src/services/ai/ollamaClient.js'; console.log\\('AI layer OK'\\)\")",
       "Bash(npx vite *)",
-      "Bash(node -e \"require\\('express-rate-limit'\\)\")"
+      "Bash(node -e \"require\\('express-rate-limit'\\)\")",
+      "Bash(npm run *)",
+      "Bash(node_modules\\\\.bin\\\\vite build *)",
+      "PowerShell(netstat -ano)",
+      "PowerShell(taskkill /PID 16592 /F)",
+      "PowerShell(taskkill /PID 1892 /F)",
+      "PowerShell(Get-Process -Id 16592)",
+      "Bash(node -e \"import\\('exceljs'\\).then\\(m => console.log\\('exceljs OK:', m.default.Workbook ? 'Workbook found' : 'no Workbook'\\)\\).catch\\(e => console.error\\('ERROR:', e.message\\)\\)\")"
     ],
     "additionalDirectories": [
       "c:\\ia_agent_outreach\\backend\\src"

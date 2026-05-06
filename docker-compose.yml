@@ -1,4 +1,63 @@
 services:
+  api:
+    build:
+      context: ./backend
+    container_name: ia_outreach_api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3001}:3001"
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      MONGODB_URI: mongodb://mongodb:27017/ia_outreach
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      # Ollama corre en el host — host.docker.internal apunta a la máquina host desde Docker
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
+      OLLAMA_TIMEOUT_MS: ${OLLAMA_TIMEOUT_MS:-120000}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      SCRAPING_CONCURRENCY: ${SCRAPING_CONCURRENCY:-3}
+      SCRAPING_TIMEOUT_MS: ${SCRAPING_TIMEOUT_MS:-30000}
+      GOOGLE_MAPS_BASE_URL: https://www.google.com/maps/search/
+      SCRAPE_JOB_CONCURRENCY: ${SCRAPE_JOB_CONCURRENCY:-2}
+      ENRICH_JOB_CONCURRENCY: ${ENRICH_JOB_CONCURRENCY:-5}
+      AI_JOB_CONCURRENCY: ${AI_JOB_CONCURRENCY:-3}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:3001/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  worker:
+    build:
+      context: ./backend
+    container_name: ia_outreach_worker
+    restart: unless-stopped
+    command: ["node", "src/jobs/worker.js"]
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongodb:27017/ia_outreach
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
+      OLLAMA_TIMEOUT_MS: ${OLLAMA_TIMEOUT_MS:-120000}
+      SCRAPE_JOB_CONCURRENCY: ${SCRAPE_JOB_CONCURRENCY:-2}
+      ENRICH_JOB_CONCURRENCY: ${ENRICH_JOB_CONCURRENCY:-5}
+      AI_JOB_CONCURRENCY: ${AI_JOB_CONCURRENCY:-3}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   mongodb:
     image: mongo:7
     container_name: ia_outreach_mongo
@@ -21,7 +80,13 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
-    command: redis-server --save 60 1 --loglevel warning
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --no-appendfsync-on-rewrite yes
+      --save 60 1
+      --loglevel warning
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s

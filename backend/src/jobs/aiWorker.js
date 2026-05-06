@@ -20,8 +20,6 @@ export function startAiWorker() {
   const worker = new Worker(QUEUE_NAMES.AI, processAiJob, {
     connection: redisConnection,
     concurrency: env.jobs.aiJobConcurrency,
-    // Limitar a 1 job a la vez si el modelo es lento
-    limiter: { max: env.jobs.aiJobConcurrency, duration: 1000 },
   });
 
   worker.on('completed', (job, result) => {

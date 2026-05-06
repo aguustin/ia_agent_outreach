@@ -50,7 +50,13 @@ export async function analyzeLead(req, res) {
 // POST /api/leads/analyze-bulk
 // Encola análisis IA para todos los leads sin analizar
 export async function analyzeLeadsBulk(req, res) {
-  const result = await leadService.enqueueAiAnalysisBulk(req.body.filter ?? {});
+  // Whitelist: solo se permiten filtros seguros para evitar inyección NoSQL
+  const { category, city } = req.body?.filter ?? {};
+  const safeFilter = {};
+  if (category) safeFilter.category = category;
+  if (city) safeFilter.city = city;
+
+  const result = await leadService.enqueueAiAnalysisBulk(safeFilter);
   res.status(202).json({ success: true, ...result });
 }
 
@@ -62,14 +68,17 @@ export async function updateLeadOutreach(req, res) {
 
 // GET /api/leads/export/csv
 export async function exportCsv(req, res) {
-  const filePath = await leadService.exportToCsv(req.query);
+  const filePath = await leadService.exportToXlsx(req.query);
   const filename = path.basename(filePath);
 
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
 
   const stream = fs.createReadStream(filePath);
   stream.pipe(res);
   stream.on('end', () => fs.unlink(filePath, () => {}));
-  stream.on('error', () => res.status(500).end());
+  stream.on('error', () => {
+    fs.unlink(filePath, () => {});
+    res.status(500).end();
+  });
 }

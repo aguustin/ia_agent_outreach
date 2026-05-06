@@ -23,14 +23,18 @@ export const leadsApi = {
   /** Regenera solo el mensaje outreach */
   regenerateOutreach: (id) => apiClient.post(`/leads/${id}/regenerate-outreach`),
 
-  /** Descarga CSV */
-  exportCsv: (params) => {
-    const query = new URLSearchParams(params).toString();
+  /** Descarga XLSX */
+  exportXlsx: (params) => {
+    const filtered = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+    const query = new URLSearchParams(filtered).toString();
     window.location.href = `/api/leads/export/csv?${query}`;
   },
 
   /** Polling de estado de job */
   getJobStatus: (queue, jobId) => apiClient.get(`/jobs/${queue}/${jobId}`),
+
+  /** Actualiza el estado de outreach de un lead */
+  updateOutreach: (id, status) => apiClient.patch(`/leads/${id}/outreach`, { status }),
 
   /** Health de Ollama */
   ollamaHealth: () => apiClient.get('/health/ollama'),

@@ -2,7 +2,7 @@ import { Lead } from '../models/Lead.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination, buildPaginatedResponse } from '../utils/paginate.js';
 import { scrapeQueue, aiQueue } from '../jobs/queues.js';
-import { createObjectCsvWriter } from 'csv-writer';
+import ExcelJS from 'exceljs';
 import path from 'path';
 import os from 'os';
 
@@ -73,7 +73,11 @@ export const leadService = {
   },
 
   async update(id, data) {
-    const lead = await Lead.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true }).lean();
+    // Whitelist: el cliente no puede sobrescribir campos del pipeline (status, aiAnalysis, etc.)
+    const ALLOWED_FIELDS = ['name', 'category', 'city', 'website', 'contact', 'address', 'description', 'rating', 'reviewCount', 'googleMapsUrl', 'sourceId'];
+    const safeData = Object.fromEntries(Object.entries(data).filter(([k]) => ALLOWED_FIELDS.includes(k)));
+
+    const lead = await Lead.findByIdAndUpdate(id, { $set: safeData }, { new: true, runValidators: true }).lean();
     if (!lead) throw ApiError.notFound('Lead');
     return lead;
   },
@@ -184,66 +188,57 @@ export const leadService = {
     return { queued };
   },
 
-  // Fix: cursor + batches de 200 — sin límite hard-coded, sin cargar todo en RAM
-  async exportToCsv(query) {
+  async exportToXlsx(query) {
     const filter = {};
     if (query.category) filter.category = new RegExp('^' + escapeRegex(query.category), 'i');
     if (query.city) filter.city = new RegExp('^' + escapeRegex(query.city), 'i');
     if (query.status) filter.status = query.status;
+    if (query.outreachStatus) filter.outreachStatus = query.outreachStatus;
 
-    const filePath = path.join(os.tmpdir(), `leads_export_${Date.now()}.csv`);
-    const csvWriter = createObjectCsvWriter({
-      path: filePath,
-      header: [
-        { id: 'name', title: 'Nombre' },
-        { id: 'category', title: 'Rubro' },
-        { id: 'city', title: 'Ciudad' },
-        { id: 'website', title: 'Website' },
-        { id: 'email', title: 'Email' },
-        { id: 'phone', title: 'Teléfono' },
-        { id: 'address', title: 'Dirección' },
-        { id: 'rating', title: 'Rating' },
-        { id: 'status', title: 'Estado' },
-        { id: 'summary', title: 'Análisis IA' },
-        { id: 'outreachMessage', title: 'Mensaje Outreach' },
-        { id: 'outreachStatus', title: 'Estado Outreach' },
-        { id: 'outreachSentAt', title: 'Fecha Envío' },
-        { id: 'createdAt', title: 'Fecha creación' },
-      ],
-    });
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Leads');
 
-    const BATCH_SIZE = 200;
+    sheet.columns = [
+      { header: 'Nombre',           key: 'name',            width: 30 },
+      { header: 'Rubro',            key: 'category',        width: 20 },
+      { header: 'Ciudad',           key: 'city',            width: 20 },
+      { header: 'Website',          key: 'website',         width: 35 },
+      { header: 'Email',            key: 'email',           width: 30 },
+      { header: 'Teléfono',         key: 'phone',           width: 20 },
+      { header: 'Dirección',        key: 'address',         width: 40 },
+      { header: 'Rating',           key: 'rating',          width: 10 },
+      { header: 'Estado',           key: 'status',          width: 15 },
+      { header: 'Análisis IA',      key: 'summary',         width: 50 },
+      { header: 'Mensaje Outreach', key: 'outreachMessage', width: 60 },
+      { header: 'Estado Outreach',  key: 'outreachStatus',  width: 18 },
+      { header: 'Fecha Envío',      key: 'outreachSentAt',  width: 25 },
+      { header: 'Fecha creación',   key: 'createdAt',       width: 25 },
+    ];
+
+    sheet.getRow(1).font = { bold: true };
+
     const cursor = Lead.find(filter).sort({ createdAt: -1 }).lean().cursor();
-    let batch = [];
-
     for await (const l of cursor) {
-      batch.push({
-        name: l.name,
-        category: l.category,
-        city: l.city,
-        website: l.website ?? '',
-        email: l.contact?.email ?? '',
-        phone: l.contact?.phone ?? '',
-        address: l.address ?? '',
-        rating: l.rating ?? '',
-        status: l.status,
-        summary: l.aiAnalysis?.summary ?? '',
+      sheet.addRow({
+        name:            l.name,
+        category:        l.category,
+        city:            l.city,
+        website:         l.website ?? '',
+        email:           l.contact?.email ?? '',
+        phone:           l.contact?.phone ?? '',
+        address:         l.address ?? '',
+        rating:          l.rating ?? '',
+        status:          l.status,
+        summary:         l.aiAnalysis?.summary ?? '',
         outreachMessage: l.aiAnalysis?.outreachMessage ?? '',
-        outreachStatus: l.outreachStatus ?? '',
-        outreachSentAt: l.outreachSentAt?.toISOString() ?? '',
-        createdAt: l.createdAt?.toISOString() ?? '',
+        outreachStatus:  l.outreachStatus ?? '',
+        outreachSentAt:  l.outreachSentAt?.toISOString() ?? '',
+        createdAt:       l.createdAt?.toISOString() ?? '',
       });
-
-      if (batch.length >= BATCH_SIZE) {
-        await csvWriter.writeRecords(batch);
-        batch = [];
-      }
     }
 
-    if (batch.length > 0) {
-      await csvWriter.writeRecords(batch);
-    }
-
+    const filePath = path.join(os.tmpdir(), `leads_export_${Date.now()}.xlsx`);
+    await workbook.xlsx.writeFile(filePath);
     return filePath;
   },
 

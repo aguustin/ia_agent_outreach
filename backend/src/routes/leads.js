@@ -53,7 +53,21 @@ router.post('/analyze-bulk', heavyLimiter, analyzeLeadsBulk);
 
 // ── Operaciones por ID ─────────────────────────────────────────────────────
 router.get('/:id', validate([param('id').isMongoId()]), getLead);
-router.put('/:id', validate([param('id').isMongoId()]), updateLead);
+router.put(
+  '/:id',
+  validate([
+    param('id').isMongoId(),
+    body('name').optional().notEmpty().trim(),
+    body('category').optional().notEmpty().trim(),
+    body('city').optional().notEmpty().trim(),
+    body('website').optional().isURL().withMessage('website debe ser una URL válida'),
+    body('contact.email').optional().isEmail().withMessage('email inválido'),
+    body('rating').optional().isFloat({ min: 0, max: 5 }).withMessage('rating debe estar entre 0 y 5'),
+    body('address').optional().trim(),
+    body('description').optional().trim(),
+  ]),
+  updateLead
+);
 router.delete('/:id', validate([param('id').isMongoId()]), deleteLead);
 
 // ── Análisis IA individual ─────────────────────────────────────────────────

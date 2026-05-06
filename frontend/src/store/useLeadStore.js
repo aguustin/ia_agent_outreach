@@ -4,10 +4,18 @@ export const useLeadStore = create((set, get) => ({
   leads: [],
   pagination: null,
   selectedLead: null,
-  filters: { category: '', city: '', status: '' },
+  filters: { category: '', city: '', status: '', outreachStatus: '' },
   activeJobs: {}, // { [jobId]: { queue, status, leadId } }
 
-  setLeads: (leads, pagination) => set({ leads, pagination }),
+  setLeads: (leads, pagination) =>
+    set((state) => ({
+      leads,
+      pagination,
+      // Si el modal está abierto, sincroniza con los datos frescos del fetch
+      selectedLead: state.selectedLead
+        ? (leads.find((l) => l._id === state.selectedLead._id) ?? state.selectedLead)
+        : null,
+    })),
   setSelectedLead: (lead) => set({ selectedLead: lead }),
   setFilters: (filters) => set({ filters: { ...get().filters, ...filters } }),
 

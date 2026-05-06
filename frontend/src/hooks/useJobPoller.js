@@ -11,6 +11,12 @@ export function useJobPoller({ jobId, queue, intervalMs = 2000, onComplete, onEr
   const removeJob = useLeadStore((s) => s.removeJob);
   const timerRef = useRef(null);
 
+  // Refs estables para callbacks — evita que cambios en las funciones reinicien el poller
+  const onCompleteRef = useRef(onComplete);
+  const onErrorRef = useRef(onError);
+  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+  useEffect(() => { onErrorRef.current = onError; }, [onError]);
+
   useEffect(() => {
     if (!jobId) return;
 
@@ -24,11 +30,11 @@ export function useJobPoller({ jobId, queue, intervalMs = 2000, onComplete, onEr
         if (state === 'completed') {
           clearInterval(timerRef.current);
           removeJob(jobId);
-          onComplete?.(result);
+          onCompleteRef.current?.(result);
         } else if (state === 'failed') {
           clearInterval(timerRef.current);
           removeJob(jobId);
-          onError?.(new Error(res.data.failedReason ?? 'Job failed'));
+          onErrorRef.current?.(new Error(res.data.failedReason ?? 'Job failed'));
         }
       } catch {
         clearInterval(timerRef.current);

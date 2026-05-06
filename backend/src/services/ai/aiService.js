@@ -114,6 +114,15 @@ export const aiService = {
       throw ApiError.badRequest('El lead no tiene análisis previo. Usa /analyze primero.');
     }
 
+    if (env.isDev) {
+      const { aiAnalysis } = mockAnalyzeLead(lead);
+      await lead.updateOne({
+        'aiAnalysis.outreachMessage': aiAnalysis.outreachMessage,
+        'aiAnalysis.generatedAt': new Date(),
+      });
+      return { leadId, message: aiAnalysis.outreachMessage };
+    }
+
     const outreachPrompt = buildOutreachPrompt(lead, lead.aiAnalysis);
     const result = await generate(outreachPrompt, { temperature: 0.9, maxTokens: 512 });
 

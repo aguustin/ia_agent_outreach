@@ -6,6 +6,17 @@ export const apiClient = axios.create({
   timeout: 30000,
 });
 
+// Interceptor: elimina params vacíos antes de cada request
+// Evita enviar ?category=&city=&status= cuando no hay filtros activos
+apiClient.interceptors.request.use((config) => {
+  if (config.params) {
+    config.params = Object.fromEntries(
+      Object.entries(config.params).filter(([, v]) => v !== '' && v != null)
+    );
+  }
+  return config;
+});
+
 // Interceptor: normaliza errores
 apiClient.interceptors.response.use(
   (res) => res.data,

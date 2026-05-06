@@ -52,13 +52,14 @@ async function processScrapeJob(job) {
         },
       };
 
-      const lead = await Lead.findOneAndUpdate(filter, update, {
+      const { value: lead, lastErrorObject } = await Lead.findOneAndUpdate(filter, update, {
         upsert: true,
         new: true,
+        rawResult: true,
         setDefaultsOnInsert: true,
       });
 
-      const isNew = lead.createdAt.getTime() === lead.updatedAt.getTime();
+      const isNew = !lastErrorObject?.updatedExisting;
       if (isNew) results.created++;
       else results.updated++;
 

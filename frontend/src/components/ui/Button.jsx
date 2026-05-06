@@ -1,10 +1,10 @@
 import clsx from 'clsx';
 
 const VARIANTS = {
-  primary: 'bg-blue-600 hover:bg-blue-700 text-white',
-  secondary: 'bg-gray-100 hover:bg-gray-200 text-gray-700',
-  danger: 'bg-red-600 hover:bg-red-700 text-white',
-  ghost: 'hover:bg-gray-100 text-gray-600',
+  primary:   'bg-blue-600 hover:bg-blue-700 text-white',
+  secondary: 'bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200',
+  danger:    'bg-red-600 hover:bg-red-700 text-white',
+  ghost:     'hover:bg-gray-100 text-gray-600 dark:hover:bg-gray-700 dark:text-gray-400',
 };
 
 const SIZES = {

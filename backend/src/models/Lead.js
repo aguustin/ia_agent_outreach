@@ -25,7 +25,8 @@ const aiAnalysisSchema = new mongoose.Schema(
 const leadSchema = new mongoose.Schema(
   {
     // ── Identificación ──────────────────────────────────────────────────────
-    name: { type: String, required: true, trim: true, index: true },
+    // name no necesita índice propio — el compound unique {name, city} ya lo cubre como prefix
+    name: { type: String, required: true, trim: true },
     category: { type: String, required: true, trim: true, index: true },
     city: { type: String, required: true, trim: true, index: true },
 
