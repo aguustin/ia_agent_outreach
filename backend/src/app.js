@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import apiRouter from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { generalLimiter } from './middleware/rateLimiter.js';
 
 const app = express();
 
@@ -31,6 +32,9 @@ app.use(
     skip: (req) => req.path === '/api/health',
   })
 );
+
+// ── Rate limiting ────────────────────────────────────────────────────────────
+app.use('/api', generalLimiter);
 
 // ── Rutas ────────────────────────────────────────────────────────────────────
 app.use('/api', apiRouter);

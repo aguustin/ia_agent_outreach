@@ -54,6 +54,12 @@ export async function analyzeLeadsBulk(req, res) {
   res.status(202).json({ success: true, ...result });
 }
 
+// PATCH /api/leads/:id/outreach
+export async function updateLeadOutreach(req, res) {
+  const lead = await leadService.updateOutreach(req.params.id, req.body);
+  res.json({ success: true, data: lead });
+}
+
 // GET /api/leads/export/csv
 export async function exportCsv(req, res) {
   const filePath = await leadService.exportToCsv(req.query);

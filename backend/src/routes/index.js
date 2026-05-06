@@ -11,7 +11,7 @@ router.use('/leads', leadsRouter);
 // Jobs status
 router.get(
   '/jobs/:queue/:id',
-  validate([param('queue').isIn(['scrape', 'ai']), param('id').notEmpty()]),
+  validate([param('queue').isIn(['scrape', 'enrich', 'ai']), param('id').notEmpty()]),
   getJobStatus
 );
 

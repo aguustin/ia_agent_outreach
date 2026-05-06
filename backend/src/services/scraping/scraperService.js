@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import axios from 'axios';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
 
@@ -90,6 +91,73 @@ export async function scrapeGoogleMaps({ category, city, limit = 20 }) {
     return results;
   } finally {
     await browser.close();
+  }
+}
+
+// ── Extracción de contacto desde website ──────────────────────────────────────
+
+const IGNORED_EMAILS = ['noreply', 'no-reply', 'example', 'test@', 'sentry', 'w3.org', 'schema.org', 'wpcf7'];
+
+function extractEmail(html) {
+  // Prioridad 1: <a href="mailto:..."> — fuente más confiable
+  for (const match of html.matchAll(/href="mailto:([^"?&\s]+)"/gi)) {
+    const email = match[1].trim().toLowerCase();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && !IGNORED_EMAILS.some((p) => email.includes(p))) {
+      return email;
+    }
+  }
+
+  // Prioridad 2: patrón de email en texto plano
+  const text = html.replace(/<[^>]+>/g, ' ');
+  const emails = [...new Set(text.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g) ?? [])];
+  return emails.find((e) => !IGNORED_EMAILS.some((p) => e.toLowerCase().includes(p))) ?? null;
+}
+
+function extractPhone(html) {
+  // Prioridad 1: <a href="tel:..."> — formato estandarizado
+  for (const match of html.matchAll(/href="tel:([^"]+)"/gi)) {
+    const phone = match[1].replace(/[\s\-().]/g, '');
+    if (/^\+?\d{8,15}$/.test(phone)) return phone;
+  }
+
+  // Prioridad 2: número cerca de palabras clave de contacto
+  const text = html.replace(/<[^>]+>/g, ' ');
+  const pattern = /(?:tel[eé]?f?(?:ono)?|cel(?:ular)?|m[oó]vil|whatsapp|llamar)[^+\d]*(\+?[\d][\d\s\-.()]{6,17})/gi;
+  for (const match of text.matchAll(pattern)) {
+    const phone = match[1].replace(/[\s\-.()]/g, '');
+    if (/^\+?\d{8,15}$/.test(phone)) return phone;
+  }
+
+  return null;
+}
+
+/**
+ * Extrae email y teléfono del website de un negocio.
+ * Usa axios (no Playwright) para mayor velocidad a escala.
+ * Nunca lanza — devuelve nulls si falla o no encuentra datos.
+ */
+export async function extractContactFromWebsite(url) {
+  if (env.isDev) return { email: null, phone: null };
+
+  try {
+    const { data: html } = await axios.get(url, {
+      timeout: 10_000,
+      maxContentLength: 300_000, // 300 KB máximo
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; LeadBot/1.0)',
+        Accept: 'text/html',
+      },
+      validateStatus: (status) => status < 400,
+    });
+
+    if (typeof html !== 'string') return { email: null, phone: null };
+
+    return {
+      email: extractEmail(html),
+      phone: extractPhone(html),
+    };
+  } catch {
+    return { email: null, phone: null };
   }
 }
 

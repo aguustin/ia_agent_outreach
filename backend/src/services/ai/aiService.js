@@ -3,11 +3,29 @@ import { buildAnalysisPrompt, buildOutreachPrompt } from './prompts.js';
 import { Lead } from '../../models/Lead.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { logger } from '../../config/logger.js';
+import { env } from '../../config/env.js';
 
 /**
  * Extrae JSON de la respuesta del modelo.
  * Ollama a veces añade texto antes/después del JSON.
  */
+function mockAnalyzeLead(lead) {
+  const name = lead.name;
+  const category = lead.category;
+  const city = lead.city;
+  return {
+    aiAnalysis: {
+      summary: `${name} es un negocio de ${category} en ${city} con oportunidades de mejora digital.`,
+      painPoints: ['Baja visibilidad online', 'Sin estrategia de captación de clientes', 'Presencia en redes sociales débil'],
+      opportunities: ['SEO local', 'Campaña de email marketing', 'Automatización de seguimiento'],
+      outreachMessage: `Asunto: Una idea para ${name}\n\nHola, investigué ${name} y vi que tienen potencial sin explotar en ${city}. Tengo una propuesta concreta que podría generar resultados en 30 días. ¿Tienen 15 minutos esta semana?\n\nAgustín`,
+      model: 'mock-dev',
+      generatedAt: new Date(),
+      tokensUsed: 0,
+    },
+  };
+}
+
 function extractJson(text) {
   const match = text.match(/\{[\s\S]*\}/);
   if (!match) throw new Error(`No se encontró JSON en la respuesta: ${text.slice(0, 200)}`);
@@ -23,7 +41,19 @@ export const aiService = {
     const lead = await Lead.findById(leadId);
     if (!lead) throw ApiError.notFound('Lead');
 
+    // Marcar como 'analyzing' al inicio del job, no solo al encolarlo.
+    // Necesario cuando el job viene del pipeline automático (enrichWorker),
+    // que encola directo a aiQueue sin pasar por leadService.enqueueAiAnalysis().
+    await lead.updateOne({ status: 'analyzing' });
+
     logger.info('Starting AI analysis', { leadId, name: lead.name });
+
+    if (env.isDev) {
+      const { aiAnalysis } = mockAnalyzeLead(lead);
+      await lead.updateOne({ status: 'analyzed', aiAnalysis, errorMessage: null });
+      logger.info('AI analysis complete (mock)', { leadId });
+      return { leadId, aiAnalysis };
+    }
 
     try {
       // ── Paso 1: Análisis del negocio ──────────────────────────────────

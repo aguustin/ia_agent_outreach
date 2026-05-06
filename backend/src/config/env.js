@@ -39,6 +39,7 @@ export const env = {
 
   jobs: {
     scrapeJobConcurrency: parseInt(optional('SCRAPE_JOB_CONCURRENCY', '2'), 10),
+    enrichJobConcurrency: parseInt(optional('ENRICH_JOB_CONCURRENCY', '5'), 10),
     aiJobConcurrency: parseInt(optional('AI_JOB_CONCURRENCY', '3'), 10),
     maxRetries: parseInt(optional('JOB_MAX_RETRIES', '3'), 10),
     backoffDelayMs: parseInt(optional('JOB_BACKOFF_DELAY_MS', '5000'), 10),

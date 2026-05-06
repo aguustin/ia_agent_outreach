@@ -2,6 +2,7 @@ import 'dotenv/config';
 import app from './src/app.js';
 import { connectDatabase } from './src/config/database.js';
 import { startScrapeWorker } from './src/jobs/scrapeWorker.js';
+import { startEnrichWorker } from './src/jobs/enrichWorker.js';
 import { startAiWorker } from './src/jobs/aiWorker.js';
 import { env } from './src/config/env.js';
 import { logger } from './src/config/logger.js';
@@ -13,6 +14,7 @@ async function bootstrap() {
   // En producción, corren con: npm run worker (proceso separado).
   if (env.isDev) {
     startScrapeWorker();
+    startEnrichWorker();
     startAiWorker();
     logger.info('Workers started in-process (dev mode)');
   }

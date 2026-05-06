@@ -5,7 +5,8 @@
       "Bash(npm install *)",
       "Bash(node --input-type=module --eval \"import './src/config/env.js'; import './src/utils/ApiError.js'; import './src/utils/paginate.js'; console.log\\('OK'\\)\")",
       "Bash(node --input-type=module --eval \"import './src/services/ai/prompts.js'; import './src/services/ai/ollamaClient.js'; console.log\\('AI layer OK'\\)\")",
-      "Bash(npx vite *)"
+      "Bash(npx vite *)",
+      "Bash(node -e \"require\\('express-rate-limit'\\)\")"
     ],
     "additionalDirectories": [
       "c:\\ia_agent_outreach\\backend\\src"

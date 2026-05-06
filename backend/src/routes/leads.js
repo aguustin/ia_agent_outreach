@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { body, param } from 'express-validator';
 import { validate } from '../middleware/validate.js';
+import { heavyLimiter } from '../middleware/rateLimiter.js';
 import {
   listLeads,
   getLead,
@@ -10,6 +11,7 @@ import {
   searchLeads,
   analyzeLead,
   analyzeLeadsBulk,
+  updateLeadOutreach,
   exportCsv,
 } from '../controllers/leadController.js';
 
@@ -37,6 +39,7 @@ router.post(
 // ── Búsqueda via scraping (encola job) ─────────────────────────────────────
 router.post(
   '/search',
+  heavyLimiter,
   validate([
     body('category').notEmpty().withMessage('category es requerido'),
     body('city').notEmpty().withMessage('city es requerido'),
@@ -46,7 +49,7 @@ router.post(
 );
 
 // ── Análisis IA bulk ───────────────────────────────────────────────────────
-router.post('/analyze-bulk', analyzeLeadsBulk);
+router.post('/analyze-bulk', heavyLimiter, analyzeLeadsBulk);
 
 // ── Operaciones por ID ─────────────────────────────────────────────────────
 router.get('/:id', validate([param('id').isMongoId()]), getLead);
@@ -55,5 +58,17 @@ router.delete('/:id', validate([param('id').isMongoId()]), deleteLead);
 
 // ── Análisis IA individual ─────────────────────────────────────────────────
 router.post('/:id/analyze', validate([param('id').isMongoId()]), analyzeLead);
+
+// ── Gestión de outreach ────────────────────────────────────────────────────
+router.patch(
+  '/:id/outreach',
+  validate([
+    param('id').isMongoId(),
+    body('status')
+      .isIn(['pending', 'sent', 'replied', 'closed'])
+      .withMessage('status debe ser: pending, sent, replied o closed'),
+  ]),
+  updateLeadOutreach
+);
 
 export default router;

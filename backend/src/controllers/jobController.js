@@ -1,4 +1,4 @@
-import { scrapeQueue, aiQueue } from '../jobs/queues.js';
+import { scrapeQueue, enrichQueue, aiQueue } from '../jobs/queues.js';
 import { ApiError } from '../utils/ApiError.js';
 import { aiService } from '../services/ai/aiService.js';
 import { healthCheck } from '../services/ai/ollamaClient.js';
@@ -7,7 +7,7 @@ import { healthCheck } from '../services/ai/ollamaClient.js';
 export async function getJobStatus(req, res) {
   const { queue, id } = req.params;
 
-  const queueMap = { scrape: scrapeQueue, ai: aiQueue };
+  const queueMap = { scrape: scrapeQueue, enrich: enrichQueue, ai: aiQueue };
   const q = queueMap[queue];
   if (!q) throw ApiError.notFound('Queue');
 
